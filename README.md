@@ -1,6 +1,21 @@
-# 🌍 AI-Powered Smart Tourism Platform(Multi AI agent system with MCP) - Sri Lanka
+# 🌍 AI-Powered Smart Tourism Platform(Multi AI agent system with MCP) 
 
 An autonomous, multi-agent AI travel planning system built with **Python**, **Flask**, and **LangGraph**. This platform leverages a robust state-driven workflow with specialized agents to generate comprehensive, highly tailored, and weather-aware travel itineraries in real-time.
+
+---
+An autonomous, multi-agent AI travel planning system built with **Python**, **Flask**, **LangGraph**, **React**, **Tailwind CSS**, and automated via **n8n & Docker**. This platform leverages a robust state-driven workflow with specialized agents to generate comprehensive, highly tailored, and weather-aware travel itineraries in real-time, accompanied by automated blog publishing.
+
+---
+
+## ✨ Features
+
+* **Autonomous Multi-Agent Workflow:** Powered by LangGraph to orchestrate specialized agents for flights, maps, hotels, weather, and budgeting in a strict sequential pipeline.
+* **Smart Route & Location Discovery:** Dynamically determines travel waypoints and fetches top-rated tourist attractions across Sri Lanka.
+* **Real-time Weather Insights:** Integrates live weather forecasts to provide seasonal advisories and packing tips without filtering out vital destinations.
+* **Integrated Accommodations:** Recommends top-rated hotels and booking options tightly coupled with the user's route and preferences.
+* **Human-in-the-Loop Approval:** Features interactive checkpoints (`interrupt`) allowing users to review, give feedback, and refine their custom travel plans.
+* **Modern Frontend UI:** A lightning-fast, responsive interface built with React, Vite, and Tailwind CSS for seamless user interaction.
+* **Automated Blog Publishing:** Containerized **n8n** workflows to automatically generate, schedule, and publish travel destination guides and seasonal tourism blogs.
 
 ---
 
@@ -22,11 +37,12 @@ The system enforces a strict, sequential multi-agent pipeline managed by **LangG
 
 ## 🧰 Tech Stack
 
-* **Core Framework:** Python, Flask
-* **Orchestration:** LangGraph (StateGraph, Checkpointing via MongoDB)
+* **Core Backend Framework:** Python, Flask
+* **Orchestration & State:** LangGraph (StateGraph, Checkpointing via MongoDB), PostgreSQL
 * **LLM & Validation:** LangChain, Pydantic (Structured Outputs)
-* **APIs & Tools:** Tavily API (Search & Images), Google Maps & Weather (via MCP tools)
-* **Database:** MongoDB (State Persistence & Checkpoints), PostgreSQL
+* **APIs & External Tools:** Tavily API (Search & Images), Google Maps & Weather (via MCP tools)
+* **Frontend:** React.js, Vite, Tailwind CSS
+* **Automation & DevOps:** n8n (Workflow Automation), Docker (Containerization)
 
 ---
 
@@ -35,14 +51,18 @@ The system enforces a strict, sequential multi-agent pipeline managed by **LangG
 ```text
 ai-powered-smart-tourism-platform-sri-lanka/
 │
-├── agents.py           # Specialist AI agents implementation
-├── graph.py            # LangGraph workflow definition & routing logic
-├── state.py            # TravelState type definitions
-├── config.py           # Environment and LLM configurations
-├── app.py              # Flask entry point / API routes
-├── prompts/            # Markdown-based system prompts for each agent
-└── requirements.txt    # Python dependencies
-
+├── backend/
+│   ├── agents.py           # Specialist AI agents implementation
+│   ├── graph.py            # LangGraph workflow definition & routing logic
+│   ├── state.py            # TravelState type definitions
+│   ├── config.py           # Environment and LLM configurations
+│   ├── app.py              # Flask entry point / API routes
+│   ├── prompts/            # Markdown-based system prompts
+│   └── requirements.txt    # Python dependencies
+│
+├── frontend/               # React + Vite + Tailwind CSS UI
+   ├── src/
+   └── package.json
 ### 1. Clone the repository
 ```bash
 git clone [https://github.com/Gamitha-nKarunathilaka/ai-powered-smart-tourism-platform-sri-lanka.git](https://github.com/Gamitha-nKarunathilaka/ai-powered-smart-tourism-platform-sri-lanka.git)
