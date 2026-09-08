@@ -41,11 +41,7 @@ def _geocode(query, timeout=5):
 
 
 def get_seasonality_service(place_name, city=None, category=None, location=None, travel_date=None):
-    """
-    මෙම සේවාව LLM එකක් භාවිතා නොකරයි.
-    එය ස්ථානයක අදාළ මාසයේ පසුගිය වසර 10ක සාමාන්‍ය වර්ෂාපතන දත්ත (Raw Data) පමණක් ලබා දෙයි.
-    Agent එක විසින් මෙම දත්ත ලබාගෙන තීරණ ගනු ඇත.
-    """
+  
     if not travel_date:
         return {"avg_rainfall_mm": 0, "score": 70, "note": "No date provided."}
 

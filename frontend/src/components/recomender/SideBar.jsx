@@ -1,281 +1,276 @@
-import { useState } from "react";
-import SectionLabel from "./SectionLabel";
-import { INTERESTS, DAY_COLORS } from "../../constant";
+import { useState } from 'react'
+import {
+  Sparkles, ChevronDown, ArrowRight, MapPinned,
+  Plane, Mountain, Landmark, TreePine, Sun, Fish, Sunset,
+} from 'lucide-react'
 
-export default function TripPlannerSidebar({
-  planner,
-  tripStops,
-  activeStop,
-  onViewStop,
-  onViewFullItinerary,
-}) {
-  const [isOpen, setIsOpen] = useState(false);
 
-  const {
-    query, setQuery,
-    startLocation, setStartLocation,
-    endLocation, setEndLocation,
-    travelDate, setTravelDate,
-    days, setDays,
-    travelers, setTravelers,
-    transportType, setTransportType,
-    includeWeather, setIncludeWeather,
-    travelStyle, setTravelStyle,
-    activeInterests, toggleInterest,
-    loading, error, agentSummary,
-    handleGenerateTrip,
-  } = planner;
+
+const INTERESTS = [
+  { id: 'beach', label: 'BEACH LIFE', emoji: '🏖️', badge: 'bg-amber-400/15', queryText: 'beaches and surfing' },
+  { id: 'mountain', label: 'MOUNTAIN HIKING', emoji: '⛰️', badge: 'bg-slate-400/15', queryText: 'hiking and mountains' },
+  { id: 'culture', label: 'CULTURAL HERITAGE', emoji: '🏛️', badge: 'bg-indigo-400/15', queryText: 'cultural heritage and historic places' },
+  { id: 'wildlife', label: 'WILDLIFE SAFARI', emoji: '🐘', badge: 'bg-emerald-400/15', queryText: 'wildlife safari and national parks' },
+]
+
+const STYLES = ['Solo', 'Couple', 'Family', 'Friends']
+const TRANSPORTS = ['Car', 'Train', 'Bus', 'Tuk-tuk', 'Any']
+const DAY_ICONS = [Plane, Mountain, Landmark, TreePine, Sun, Fish, Sunset]
+
+function buildQuery(fields) {
+  const parts = [fields.query.trim()]
+  if (fields.startLocation || fields.endLocation) {
+    parts.push(`Starting from ${fields.startLocation || 'anywhere'} to ${fields.endLocation || 'anywhere'}.`)
+  }
+  if (fields.date) parts.push(`Traveling on ${fields.date}.`)
+  if (fields.days) parts.push(`${fields.days} days trip.`)
+  if (fields.travelers) parts.push(`${fields.travelers} traveler(s).`)
+  if (fields.transport) parts.push(`Prefer traveling by ${fields.transport.toLowerCase()}.`)
+  if (fields.interests.length) {
+    parts.push(
+      `Interested in ${fields.interests.map((i) => INTERESTS.find((x) => x.id === i)?.queryText).join(', ')}.`
+    )
+  }
+  if (fields.style) parts.push(`Traveling ${fields.style.toLowerCase()}.`)
+  return parts.filter(Boolean).join(' ')
+}
+
+export default function Sidebar({ onSubmit, loading, days, activeDay, onSelectDay, onViewItinerary }) {
+  const [query, setQuery] = useState('')
+  const [startLocation, setStartLocation] = useState('')
+  const [endLocation, setEndLocation] = useState('')
+  const [date, setDate] = useState('')
+  const [tripDays, setTripDays] = useState(3)
+  const [travelers, setTravelers] = useState(2)
+  const [transport, setTransport] = useState('Car')
+  const [weatherOpt, setWeatherOpt] = useState(true)
+  const [interests, setInterests] = useState([])
+  const [style, setStyle] = useState('Solo')
+
+  const toggleInterest = (id) =>
+    setInterests((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]))
+
+  const submit = () => {
+    if (!query.trim() || loading) return
+    onSubmit(
+      buildQuery({ query, startLocation, endLocation, date, days: tripDays, travelers, transport, interests, style })
+    )
+  }
 
   return (
-    <>
-     
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="lg:hidden fixed top-[85px] left-4 z-[999] w-12 h-12 flex items-center justify-center transition-transform active:scale-95 drop-shadow-md"
-      >
-        {isOpen ? (
-          
-          <div className="w-5 h-5 flex flex-col items-center justify-center relative">
-            <div className="w-6 h-[2px] bg-white absolute rotate-45 transition-all duration-300 rounded-full" />
-            <div className="w-6 h-[2px] bg-white absolute -rotate-45 transition-all duration-300 rounded-full" />
-          </div>
-        ) : (
-          
-          <div className="flex flex-col items-start justify-center gap-[5px] w-6">
-            <div className="w-full h-[2px] bg-white rounded-full transition-all duration-300" />
-            <div className="w-[70%] h-[2px] bg-white rounded-full transition-all duration-300" />
-            <div className="w-full h-[2px] bg-white rounded-full transition-all duration-300" />
-          </div>
-        )}
-      </button>
+    <aside className="w-[300px] shrink-0 bg-slate-900 border-r border-white/[0.06] overflow-y-auto scrollbar-none">
+      {/* Brand strip */}
+      <div className="flex items-center mt-3 gap-2 px-5 py-4 border-b border-white/[0.06]">
+        <Sparkles className="h-4 w-4 text-cyan-400" strokeWidth={1.75} />
+        <h1 className="text-sm font-bold text-white tracking-wide">AI TRAVEL PLANNER</h1>
+      </div>
+      <div className="p-5">
+       
+        {/* Step 1 */}
+        <SectionLabel step="STEP 1:" title="TRIP DETAILS" />
 
-      {/* Backdrop */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[900] lg:hidden"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
+        <div className="space-y-3.5 mb-7">
+          <label className="block">
+            <span className="text-[10px] text-white/40 uppercase tracking-wider mb-1.5 block">
+              What are you looking for?
+            </span>
+            <textarea
+              rows={3}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="I want surfing places in Sri Lanka"
+              className="w-full rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2.5 text-xs text-white placeholder:text-white/25 outline-none focus:border-cyan-400/50 focus:bg-white/[0.06] transition-colors resize-none"
+            />
+          </label>
 
-      {/* Sidebar */}
-      <aside
-        className={`
-          fixed lg:static top-0 left-0 h-full z-[950] 
-          transform transition-transform duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-          w-[310px] shrink-0 bg-[#071a33] border-r border-white/10 lg:rounded-tr-xl overflow-y-auto
-        `}
-      >
-        <div className="p-5 relative">
-          
-          <button 
-            onClick={() => setIsOpen(false)}
-            className="lg:hidden absolute top-4 right-4 text-white/50 hover:text-white text-xl"
-          >
-            ✕
-          </button>
-
-          <h2 className="font-serif text-sm font-bold mb-7 text-white">
-            CREATE YOUR JOURNEY
-          </h2>
-
-          <SectionLabel step="STEP 1:" title="TRIP DETAILS" />
-
-          <div className="space-y-4 mb-6">
-            <label className="block">
-              <span className="text-[10px] text-white/50 uppercase tracking-wider ml-1 mb-1 block">What are you looking for?</span>
-              <textarea
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                rows={3}
-                placeholder="Example: I want surfing places in Sri Lanka"
-                className="w-full rounded-lg bg-white/[0.07] border border-white/10 px-3 py-3 text-xs text-white outline-none resize-none"
-              />
-            </label>
-
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="text-[10px] text-white/50 uppercase tracking-wider ml-1 mb-1 block">Start Location</span>
-                <input
-                  value={startLocation}
-                  onChange={(e) => setStartLocation(e.target.value)}
-                  placeholder="Start"
-                  className="w-full rounded-lg bg-white/[0.07] border border-white/10 px-3 py-3 text-xs text-white outline-none"
-                />
-              </label>
-
-              <label className="block">
-                <span className="text-[10px] text-white/50 uppercase tracking-wider ml-1 mb-1 block">End Location</span>
-                <input
-                  value={endLocation}
-                  onChange={(e) => setEndLocation(e.target.value)}
-                  placeholder="End"
-                  className="w-full rounded-lg bg-white/[0.07] border border-white/10 px-3 py-3 text-xs text-white outline-none"
-                />
-              </label>
-            </div>
-
-            <label className="block">
-              <span className="text-[10px] text-white/50 uppercase tracking-wider ml-1 mb-1 block">Travel Date</span>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Start Location">
               <input
-                type="date"
-                value={travelDate}
-                onChange={(e) => setTravelDate(e.target.value)}
-                className="w-full rounded-lg bg-white/[0.07] border border-white/10 px-3 py-3 text-xs text-white outline-none [color-scheme:dark]"
+                value={startLocation}
+                onChange={(e) => setStartLocation(e.target.value)}
+                className="input-field"
               />
-            </label>
+            </Field>
+            <Field label="End Location">
+              <input
+                value={endLocation}
+                onChange={(e) => setEndLocation(e.target.value)}
+                className="input-field"
+              />
+            </Field>
+          </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="text-[10px] text-white/50 uppercase tracking-wider ml-1 mb-1 block">Total Days</span>
-                <input
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={days}
-                  onChange={(e) => setDays(e.target.value)}
-                  placeholder="Days"
-                  className="w-full rounded-lg bg-white/[0.07] border border-white/10 px-3 py-3 text-xs text-white outline-none"
-                />
-              </label>
+          <Field label="Travel Date">
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="input-field [color-scheme:dark]"
+            />
+          </Field>
 
-              <label className="block">
-                <span className="text-[10px] text-white/50 uppercase tracking-wider ml-1 mb-1 block">Travelers</span>
-                <input
-                  type="number"
-                  min="1"
-                  value={travelers}
-                  onChange={(e) => setTravelers(e.target.value)}
-                  placeholder="Travelers"
-                  className="w-full rounded-lg bg-white/[0.07] border border-white/10 px-3 py-3 text-xs text-white outline-none"
-                />
-              </label>
-            </div>
+          <div className="grid grid-cols-2 gap-2.5">
+            <Field label="Total Days">
+              <input
+                type="number"
+                min={1}
+                value={tripDays}
+                onChange={(e) => setTripDays(e.target.value)}
+                className="input-field"
+              />
+            </Field>
+            <Field label="Travelers">
+              <input
+                type="number"
+                min={1}
+                value={travelers}
+                onChange={(e) => setTravelers(e.target.value)}
+                className="input-field"
+              />
+            </Field>
+          </div>
 
-            <label className="block">
-              <span className="text-[10px] text-white/50 uppercase tracking-wider ml-1 mb-1 block">Transport Type</span>
+          <Field label="Transport Type">
+            <div className="relative">
               <select
-                value={transportType}
-                onChange={(e) => setTransportType(e.target.value)}
-                className="w-full rounded-lg bg-[#102444] border border-white/10 px-3 py-3 text-xs text-white outline-none"
+                value={transport}
+                onChange={(e) => setTransport(e.target.value)}
+                className="input-field appearance-none pr-8"
               >
-                <option value="car">Car</option>
-                <option value="driving-car">Driving Car</option>
-                <option value="foot-walking">Walking</option>
-                <option value="cycling-regular">Cycling</option>
+                {TRANSPORTS.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
               </select>
-            </label>
+              <ChevronDown className="h-3.5 w-3.5 text-white/40 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          </Field>
 
-            <label className="flex items-center justify-between rounded-lg bg-white/[0.05] border border-white/10 px-3 py-3 text-xs text-white/75 cursor-pointer">
-              <span>Use weather optimization</span>
+          {/* Weather optimization toggle */}
+          <label className="flex items-center justify-between rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2.5 text-xs text-white/70 cursor-pointer">
+            <span>Use weather optimization</span>
+            <span className="relative inline-flex items-center">
               <input
                 type="checkbox"
-                checked={includeWeather}
-                onChange={(e) => setIncludeWeather(e.target.checked)}
+                checked={weatherOpt}
+                onChange={(e) => setWeatherOpt(e.target.checked)}
+                className="peer sr-only"
               />
-            </label>
-          </div>
-
-          <SectionLabel step="STEP 2:" title="YOUR INTERESTS" />
-
-          <div className="grid grid-cols-2 gap-2 mb-7">
-            {INTERESTS.map((item) => {
-              const active = activeInterests.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => toggleInterest(item.id)}
-                  className={`h-[72px] rounded-xl border flex flex-col items-center justify-center gap-2 transition-all ${
-                    active
-                      ? "bg-cyan-500/20 border-cyan-400 text-cyan-100"
-                      : "bg-white/[0.05] border-white/10 hover:bg-white/[0.08]"
-                  }`}
-                >
-                  <span className="text-2xl">{item.emoji}</span>
-                  <span className="text-[10px] leading-tight font-bold text-white/80">
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <SectionLabel step="STEP 3:" title="TRAVEL STYLE" />
-
-          <div className="grid grid-cols-2 gap-2 mb-5">
-            {["Solo", "Couple", "Family", "Friends"].map((style) => (
-              <button
-                key={style}
-                onClick={() => setTravelStyle(style)}
-                className={`rounded-full py-2 text-xs border transition-all ${
-                  travelStyle === style
-                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-100"
-                    : "border-white/15 text-white/60 hover:bg-white/[0.05]"
-                }`}
-              >
-                {style}
-              </button>
-            ))}
-          </div>
-
-          <button
-            onClick={() => {
-              handleGenerateTrip();
-              setIsOpen(false);
-            }}
-            disabled={loading}
-            className="bg-cyan-400/80 text-white w-full border border-cyan-400 px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest flex justify-center items-center hover:bg-cyan-500 transition-colors gap-2 mb-4 cursor-pointer"
-          >
-            {loading ? "GENERATING..." : "Generate AI Itinerary"}
-          </button>
-
-          {error && (
-            <p className="text-red-300 text-xs mb-3 leading-relaxed">{error}</p>
-          )}
-
-          {agentSummary && (
-            <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-3 mb-4">
-              <p className="text-cyan-100 text-xs leading-relaxed">
-                {agentSummary}
-              </p>
-            </div>
-          )}
-
-          <div className="rounded-xl bg-white/[0.035] border border-white/10 p-2">
-            {tripStops.slice(0, 8).map((stop, i) => (
-              <button
-                key={`${stop.title}-${i}`}
-                onClick={() => {
-                  onViewStop(i);
-                  setIsOpen(false);
-                }}
-                className={`w-full flex items-center gap-2 px-2 py-3 rounded-lg border-b border-white/[0.06] last:border-none text-left ${
-                  activeStop === i ? "bg-white/[0.07]" : "hover:bg-white/[0.04]"
-                }`}
-              >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: DAY_COLORS[stop.day] || "#38bdf8" }}
-                />
-                <span className="flex-1 text-xs text-white/70 truncate">
-                  {stop.label}
-                </span>
-                <span>{stop.emoji}</span>
-              </button>
-            ))}
-          </div>
-
-          <button
-            onClick={() => {
-              onViewFullItinerary();
-              setIsOpen(false);
-            }}
-            className="w-full mt-3 h-10 rounded-lg border bg-[#03284f] border-white/10 text-xs hover:bg-white/10 transition-colors"
-          >
-            View Full Itinerary →
-          </button>
+              <span className="h-5 w-9 rounded-full bg-white/15 peer-checked:bg-cyan-400 transition-colors" />
+              <span className="absolute left-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4" />
+            </span>
+          </label>
         </div>
-      </aside>
-    </>
-  );
+
+        {/* Step 2 */}
+        <SectionLabel step="STEP 2:" title="YOUR INTERESTS" />
+        <div className="grid grid-cols-2 gap-2.5 mb-7">
+          {INTERESTS.map(({ id, label, emoji, badge }) => {
+            const active = interests.includes(id)
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => toggleInterest(id)}
+                className={`h-[76px] rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all ${
+                  active
+                    ? 'bg-cyan-400/10 border-cyan-400 shadow-[0_0_0_1px_rgba(34,211,238,0.15),0_0_16px_rgba(34,211,238,0.15)]'
+                    : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.06] hover:border-white/20'
+                }`}
+              >
+                <span className={`h-8 w-8 rounded-lg flex items-center justify-center text-base ${active ? 'bg-cyan-400/20' : badge}`}>
+                  {emoji}
+                </span>
+                <span className={`text-[10px] leading-tight font-bold uppercase tracking-wide ${active ? 'text-cyan-200' : 'text-white/60'}`}>
+                  {label}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Step 3 */}
+        <SectionLabel step="STEP 3:" title="TRAVEL STYLE" />
+        <div className="grid grid-cols-2 gap-2.5 mb-6">
+          {STYLES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStyle(s)}
+              className={`rounded-full py-2 text-xs font-medium border transition-all ${
+                style === s
+                  ? 'border-cyan-400 bg-cyan-400/10 text-cyan-200'
+                  : 'border-white/10 text-white/50 hover:bg-white/[0.05] hover:border-white/20'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={submit}
+          disabled={!query.trim() || loading}
+          className="w-full rounded-xl bg-cyan-400 text-[#06111f] px-5 py-3 text-[11px] font-bold uppercase tracking-[0.12em] flex justify-center items-center gap-2 shadow-[0_0_24px_rgba(34,211,238,0.35)] hover:bg-cyan-300 active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none"
+        >
+          {loading ? 'GENERATING…' : 'GENERATE AI ITINERARY'}
+          {!loading && <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.25} />}
+        </button>
+        <p className="mt-2.5 text-[10px] text-white/35 leading-relaxed">
+          Describe your trip above — the AI agents plan flights, hotels, weather and a full itinerary.
+        </p>
+
+        {/* Generated day list — comes from trip.itinerary.days via App.jsx */}
+        {days?.length > 0 && (
+          <div className="mt-6 pt-5 border-t border-white/[0.06]">
+            <div className="rounded-xl bg-white/[0.025] border border-white/[0.07] overflow-hidden">
+              {days.map((d, i) => {
+                const Icon = DAY_ICONS[i % DAY_ICONS.length]
+                const active = d.day === activeDay
+                return (
+                  <button
+                    key={d.day}
+                    onClick={() => onSelectDay(d.day)}
+                    className={`w-full flex items-center gap-2.5 px-3 py-3 border-b border-white/[0.05] last:border-none text-left transition-colors ${
+                      active ? 'bg-white/[0.06]' : 'hover:bg-white/[0.035]'
+                    }`}
+                  >
+                    <span className={`text-[11px] flex-1 truncate ${active ? 'text-cyan-200' : 'text-white/70'}`}>
+                      Day {d.day}: {d.title}
+                    </span>
+                    <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-cyan-300' : 'text-white/35'}`} strokeWidth={1.75} />
+                  </button>
+                )
+              })}
+            </div>
+            <button
+              onClick={onViewItinerary}
+              className="w-full mt-3 h-10 rounded-lg border border-white/10 bg-white/[0.03] text-white/80 text-xs font-medium flex items-center justify-center gap-1.5 hover:bg-white/[0.07] hover:border-white/20 transition-colors"
+            >
+              <MapPinned className="h-3.5 w-3.5" strokeWidth={1.75} />
+              View Full Itinerary
+              <ArrowRight className="h-3 w-3" strokeWidth={2} />
+            </button>
+          </div>
+        )}
+      </div>
+    </aside>
+  )
+}
+
+function SectionLabel({ step, title }) {
+  return (
+    <div className="mb-3">
+      <p className="text-[10px] font-bold tracking-[0.14em] text-cyan-400">{step}</p>
+      <p className="text-[13px] font-bold text-white mt-0.5">{title}</p>
+    </div>
+  )
+}
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <label className="block text-[10px] text-white/40 uppercase tracking-wider mb-1.5">{label}</label>
+      {children}
+    </div>
+  )
 }

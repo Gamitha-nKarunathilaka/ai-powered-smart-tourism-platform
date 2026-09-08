@@ -26,7 +26,7 @@ from core.collections import (
     categories_collection,
     reviews_collection,
 )
-from core.recommender import get_recommender
+
 
 
 api_bp = Blueprint("api", __name__)
@@ -433,7 +433,7 @@ def create_review():
 
     now = datetime.now(timezone.utc)
 
-    # Avatar image එක Frontend එකෙන් එව්වේ නැත්නම් හිස්ව තබන්න
+   
     avatar_url = data.get("img") or f"https://ui-avatars.com/api/?name={data['name'].replace(' ', '+')}&background=06b6d4&color=fff"
 
     review = {

@@ -1,112 +1,90 @@
+import { useState, useEffect } from 'react'
+import { useTripPlanner } from '../hooks/useTripPlanner.js'
+import TopNav from '../components/recomender/TopNav.jsx'
+import Sidebar from '../components/recomender/Sidebar.jsx'
+import ExploreHero from '../components/recomender/ExploreHero.jsx'
+import Tabs from '../components/recomender/Tabs.jsx'
+import RecommendationsList from '../components/recomender/RecommendationsList.jsx'
+import AccommodationList from '../components/recomender/AccommodationList.jsx'
+import ItineraryPanel from '../components/recomender/ItineraryPanel.jsx'
+import ApprovalBar from '../components/recomender/ApprovalBar.jsx'
+import { EmptyState, LoadingState, BlockedState } from '../components/recomender/StatusScreens.jsx'
 
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useLeafletMap } from "../hooks/useLeafletMap";
-import { useTripPlanner } from "../hooks/useTripPlanner";
+export default function App() {
+  const { phase, trip, error, submitting, planTrip, decide } = useTripPlanner()
+  const [activeTab, setActiveTab] = useState('recommendations')
+  const [activeDay, setActiveDay] = useState(null)
 
-import Navbar from "../components/recomender/Navbar";
-import TripPlannerSidebar from "../components/recomender/SideBar";
-import HeroSection from "../components/recomender/Hero";
-import TabBar from "../components/recomender/TabBar";
-import Recommendations from "../components/recomender/Recommendation";
-import Accommodation from "../components/recomender/Accomodation";
-import Itinerary from "../components/recomender/Itinery";
+  useEffect(() => {
+    if (trip?.itinerary?.days?.length) {
+      setActiveDay(trip.itinerary.days[0].day)
+      setActiveTab('recommendations')
+    }
+  }, [trip?.threadId, trip?.status])
 
-export default function CeylonExplorer() {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("recommendations");
-  const [activeStop, setActiveStop] = useState(null);
+  const isReady = trip && trip.status !== 'blocked'
 
-  const planner = useTripPlanner();
-  
-  // 🌟 වෙනස 1: මෙතනට 'accommodationsData' අලුතින් එකතු කළා
-  const { 
-    tripStops, 
-    routeCoordinates, 
-    dayPlan, 
-    myTrip, 
-    handleToggleTrip, 
-    accommodationsData 
-  } = planner;
-
-  const { mapRef, flyToStop, zoomIn, zoomOut, fitAllStops } = useLeafletMap({
-    tripStops,
-    routeCoordinates,
-  });
-
-  const viewStop = (index) => {
-    const stop = tripStops[index];
-    if (!stop) return;
-    setActiveStop(index);
-    flyToStop(index, stop);
-  };
-
-
-  const handlePlanRoadRoute = () => {
-    const placesForRoadPlanner = myTrip && myTrip.length > 0 ? myTrip : tripStops;
-    navigate("/map", { state: { places: placesForRoadPlanner } });
-  };
+  console.log("സම්පූර්ණ Trip Data එක:", trip);
 
   return (
-    <div className="min-h-screen bg-[#020b1c] text-white font-sans overflow-hidden">
-      <Navbar onPlanTripClick={() => setActiveTab("recommendations")} />
+    <div className="h-screen flex flex-col bg-bg">
+      <TopNav />
 
-      <div className="h-[calc(100vh-74px)] flex overflow-hidden">
-        <TripPlannerSidebar
-          planner={planner}
-          tripStops={tripStops}
-          activeStop={activeStop}
-          onViewStop={viewStop}
-          onViewFullItinerary={() => setActiveTab("itinerary")}
+      <div className="flex-1 flex min-h-0">
+        <Sidebar
+          onSubmit={planTrip}
+          loading={phase === 'loading'}
+          days={isReady ? trip.itinerary.days : []}
+          activeDay={activeDay}
+          onSelectDay={(d) => {
+            setActiveDay(d)
+            setActiveTab('itinerary')
+          }}
+          onViewItinerary={() => setActiveTab('itinerary')}
         />
 
-        <main className="flex-1 overflow-y-auto bg-[#06162e]">
-          <div className="mx-auto max-w-[1280px] p-3 lg:p-4">
-            <div className="rounded-xl lg:rounded-2xl border border-white/10 bg-[#071a33]/80 overflow-hidden">
-              <div className="flex items-center justify-between border-b border-white/10">
-                <TabBar activeTab={activeTab} onChange={setActiveTab} />
+        <main className="flex-1 min-w-0 overflow-y-auto scrollbar-none">
+          {phase === 'loading' && <LoadingState />}
+
+          {phase !== 'loading' && trip?.status === 'blocked' && <BlockedState reason={trip.reason} />}
+
+          {phase !== 'loading' && !trip && <EmptyState />}
+
+          {phase !== 'loading' && isReady && (
+            <div className="px-6 py-6 max-w-5xl mx-auto">
+              <ExploreHero trip={trip} />
+
+              <div className="mt-6">
+                <Tabs active={activeTab} onChange={setActiveTab} />
+
+                {activeTab === 'recommendations' && (
+                  <RecommendationsList places={trip.recommendedPlaces} destination={trip.itinerary.destination} />
+                )}
+                {activeTab === 'accommodation' && <AccommodationList hotels={trip.accommodation} />}
+                {activeTab === 'itinerary' && (
+                  <ItineraryPanel
+                    itinerary={trip.itinerary}
+                    weather={trip.weather}
+                    budget={trip.budget}
+                    activeDay={activeDay}
+                    onSelectDay={setActiveDay}
+                  />
+                )}
               </div>
-
-              <HeroSection
-                mapRef={mapRef}
-                days={planner.days}
-                tripStopsCount={tripStops.length}
-                totalDistance={planner.totalDistance}
-                totalDuration={planner.totalDuration}
-                recommendedPlaces={myTrip && myTrip.length > 0 ? myTrip : tripStops}
-                onFlyToStart={() => tripStops[0] && viewStop(0)}
-                onZoomIn={zoomIn}
-                onZoomOut={zoomOut}
-                onFitAll={fitAllStops}
-              />
-
-              {activeTab === "recommendations" && (
-                <Recommendations
-                  stops={tripStops}
-                  activeStop={activeStop}
-                  onView={viewStop}
-                  myTrip={myTrip}
-                  onToggleTrip={handleToggleTrip}
-                />
-              )}
-    
-              {activeTab === "accommodation" && (
-                <Accommodation stops={accommodationsData || tripStops} />
-              )}
-
-              {activeTab === "itinerary" && (
-                <Itinerary
-                  stops={tripStops}
-                  dayPlan={dayPlan}
-                  onView={viewStop}
-                  myTrip={myTrip}
-                  onRemoveFromTrip={handleToggleTrip}
-                />
-              )}
             </div>
-          </div>
+          )}
         </main>
       </div>
+
+      {isReady && trip.status === 'draft' && trip.waitingForApproval && (
+        <ApprovalBar onDecision={decide} submitting={submitting} />
+      )}
+
+      {error && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 bg-rose text-panel2 text-sm font-medium px-4 py-2.5 rounded-lg shadow-lg">
+          {error}
+        </div>
+      )}
     </div>
-  );
+  )
 }

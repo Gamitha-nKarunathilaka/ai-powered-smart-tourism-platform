@@ -8,9 +8,10 @@ import Testimonials from "./components/reviews/Testimonials";
 import Newsletter from "./components/footer/Newsletter";
 import Footer from "./components/footer/Footer";
 import SmartRecommender from "./pages/Recommender";
-import RoutePlanner from "./pages/RoutePlanner";
 import BlogPage from "./pages/BlogPage";
 import ArticlePage from "./pages/ArticlePage";
+import MultiAIAgeny from "./pages/MultiAIAgeny";
+import MapPage from "./pages/MapsPage";
 import ArticleFormPage from "./pages/admin/ArticleFormPage";
 import ManageArticlesPage from "./pages/admin/ManageArticlesPage";
 
@@ -37,7 +38,7 @@ function App() {
             />
 
             <Route path="/plan-trip" element={<SmartRecommender />} />
-            <Route path="/map" element={<RoutePlanner/>} />
+            <Route path="/map" element={<MapPage/>} />
             <Route path="/blog"element={<BlogPage />} />
             <Route path="/blog/:slug" element={<ArticlePage />} />
             

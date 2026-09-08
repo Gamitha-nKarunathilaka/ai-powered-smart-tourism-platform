@@ -7,7 +7,8 @@ load_dotenv()
 BOOKING_API_KEY = os.getenv("RAPID_API_KEY")
 BOOKING_API_HOST = os.getenv("RAPID_API_HOST", "apidojo-booking-v1.p.rapidapi.com")
 
-def search_booking_accommodations(destination, checkin_date, checkout_date, adults=2, rooms=1, limit=2):
+def search_booking_accommodations(destination, checkin_date, checkout_date, adults=2, rooms=1, limit=5):
+    # හෝටල් ගණන (limit) අවශ්‍ය නම් වෙනස් කරගන්න පුළුවන්. දැනට 5ක් දාලා තියෙනවා.
     fallback_url = f"https://www.booking.com/searchresults.html?ss={destination}"
     
     if not BOOKING_API_KEY:
@@ -19,7 +20,7 @@ def search_booking_accommodations(destination, checkin_date, checkout_date, adul
     }
     
     try:
-        
+        # 1. Location ID එක ලබා ගැනීම
         loc_url = f"https://{BOOKING_API_HOST}/locations/auto-complete"
         loc_params = {"text": destination, "languagecode": "en-us"}
         
@@ -31,7 +32,7 @@ def search_booking_accommodations(destination, checkin_date, checkout_date, adul
         dest_id = loc_res[0].get("dest_id")
         dest_type = loc_res[0].get("dest_type")
         
-   
+        # 2. හෝටල් ලැයිස්තුව ලබා ගැනීම
         search_url = f"https://{BOOKING_API_HOST}/properties/list"
         search_params = {
             "offset": "0",
@@ -41,18 +42,28 @@ def search_booking_accommodations(destination, checkin_date, checkout_date, adul
             "room_qty": str(rooms),
             "dest_ids": dest_id,
             "search_type": dest_type,
-            "price_filter_currencycode": "LKR"
+            "price_filter_currencycode": "USD"  # 👈 මිල USD වලින් ලබා ගැනීමට
         }
         
-        hotels_res = requests.get(search_url, headers=headers, params=search_params, timeout=8).json()
+        hotels_res = requests.get(search_url, headers=headers, params=search_params, timeout=15).json()
         
         hotels = []
       
+        # 3. හෝටල් දත්ත Frontend එකට යැවීමට සකස් කිරීම
         for h in hotels_res.get('result', [])[:limit]:
             hotels.append({
                 "hotel_name": h.get('hotel_name'),
-                "price": f"LKR {h.get('min_total_price', 'N/A')}",
+                "price": f"USD {h.get('min_total_price', 'N/A')}",
+                "star_rating": h.get('class', 0), 
+                "property_type": h.get('accommodation_type_name', 'Accommodation'),
                 "review_score": h.get('review_score', 'N/A'),
+                "review_word": h.get('review_score_word', ''),
+                "review_count": h.get('review_nr', 0),
+                "address": h.get('address', ''),
+                "distance_to_center": h.get('distance_to_cc', ''),
+                "free_cancellation": bool(h.get('is_free_cancellable', 0)),
+                "breakfast_included": bool(h.get('hotel_include_breakfast', 0)),
+                "has_pool": bool(h.get('has_swimming_pool', 0)),
                 "url": h.get('url', fallback_url),
                 "image_url": h.get('main_photo_url') or h.get('max_photo_url') or ""
             })

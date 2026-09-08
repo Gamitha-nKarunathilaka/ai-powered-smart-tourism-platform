@@ -19,7 +19,6 @@ load_dotenv()
 ORS_API_KEY = os.getenv("OPENROUTESERVICE_API_KEY")
 ORS_BASE_URL = os.getenv("ORS_BASE_URL", "https://api.heigit.org/ors/v2")
 
-
 from .geocode_cache import get_cached_coords, set_cached_coords
 
 
@@ -27,12 +26,6 @@ from .geocode_cache import get_cached_coords, set_cached_coords
 def get_location_coords(name):
     """
     Open-Meteo Geocoding API හරහා ස්ථානයක අක්ෂාංශ/දේශාංශ ලබාගනී.
-
-    Lookup order: hardcoded common-city list → persistent JSON cache
-    (survives restarts) → live API call (result then written to the
-    persistent cache). The in-memory lru_cache above only helps within
-    a single server run; the persistent cache is what avoids repeat API
-    calls across restarts.
     """
     cached = get_cached_coords(name)
     if cached is not None:
@@ -55,10 +48,8 @@ def get_location_coords(name):
             set_cached_coords(name, lat, lng)
             return lat, lng
     except Exception as e:
-    
         print(f"Geocoding error for {name}: {e}", file=sys.stderr)
 
-   
     return 6.9271, 79.8612
 
 
@@ -117,12 +108,10 @@ def get_ors_route(route_points, transport_type):
     """
     route_points: [{"lat": ..., "lng": ...}, ...]
     """
-
     if requests is None or not ORS_API_KEY or len(route_points) < 2:
         return None
 
     profile = normalize_transport_profile(transport_type)
-
     url = f"{ORS_BASE_URL}/directions/{profile}/geojson"
 
     coordinates = [
@@ -148,7 +137,6 @@ def get_ors_route(route_points, transport_type):
             return None
 
         data = response.json()
-
         feature = data["features"][0]
         summary = feature["properties"]["summary"]
 
@@ -180,9 +168,29 @@ def optimize_route_service(
     start_lat, start_lng = get_location_coords(start_location)
     end_lat, end_lng = get_location_coords(end_location)
 
-    valid_places = [
-        place for place in candidate_places
-        if place.get("lat") is not None and place.get("lng") is not None
+    filtered_candidates = []
+    
+    total_trip_span = haversine_km(start_lat, start_lng, end_lat, end_lng)
+    
+    mid_lat = (start_lat + end_lat) / 2.0
+    mid_lng = (start_lng + end_lng) / 2.0
+
+    max_dist_from_mid = max((total_trip_span / 2) + 40.0, 60.0) 
+
+    for place in candidate_places:
+        if place.get("lat") is None or place.get("lng") is None:
+            continue
+        
+        p_lat = float(place["lat"])
+        p_lng = float(place["lng"])
+
+        dist_from_mid = haversine_km(mid_lat, mid_lng, p_lat, p_lng)
+
+        if dist_from_mid <= max_dist_from_mid:
+            filtered_candidates.append(place)
+
+    valid_places = filtered_candidates if filtered_candidates else [
+        p for p in candidate_places if p.get("lat") is not None and p.get("lng") is not None
     ]
 
     max_total_hours = float(days) * float(daily_max_travel_hours)
@@ -278,8 +286,7 @@ def optimize_route_service(
         current_lat = float(place["lat"])
         current_lng = float(place["lng"])
 
-    for index, place in enumerate(selected):
-        place["day"] = min(index + 1, int(days))
+
 
     route_points = [
         {
@@ -364,30 +371,34 @@ def optimize_route_service(
 
 
 def build_day_plan(selected_places, days, start_location, end_location):
-    if not selected_places:
-        return []
-
     days = int(days)
-    places_per_day = max(1, round(len(selected_places) / days + 0.499))
-
+    total_places = len(selected_places)
     day_plan = []
-    cursor = 0
 
     for day in range(1, days + 1):
-        group = selected_places[cursor: cursor + places_per_day]
-        cursor += places_per_day
+      
+        start_idx = math.floor((day - 1) * total_places / days)
+        end_idx = math.floor(day * total_places / days)
+        group = selected_places[start_idx:end_idx]
 
-        if not group:
-            continue
+      
+        for place in group:
+            place["day"] = day
 
         place_names = [place["place_name"] for place in group]
 
-        if day == 1:
-            route = f"{start_location} → " + " → ".join(place_names)
+       
+        if days == 1:
+            route = f"{start_location} → " + (" → ".join(place_names) + " → " if place_names else "") + f"{end_location}"
+        elif day == 1:
+            route = f"{start_location} → " + (" → ".join(place_names) if place_names else "")
         elif day == days:
-            route = " → ".join(place_names) + f" → {end_location}"
+            if place_names:
+                route = " → ".join(place_names) + f" → {end_location}"
+            else:
+                route = f"{end_location}"
         else:
-            route = " → ".join(place_names)
+            route = " → ".join(place_names) if place_names else "Travel day"
 
         day_plan.append({
             "day": day,
