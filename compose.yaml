@@ -1,0 +1,65 @@
+# Local queue stack. Provider keys come from backend/.env; Docker uses its local database.
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: travel
+      RABBITMQ_DEFAULT_PASS: travel-dev
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  mongodb:
+    image: mongo:8
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build: ./backend
+    image: travel-recommender-backend:local
+    env_file: ./backend/.env
+    environment:
+      CELERY_BROKER_URL: amqp://travel:travel-dev@rabbitmq:5672//
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://mongodb:27017/travel_recommender}
+      CELERY_RESULT_BACKEND: ${DOCKER_CELERY_RESULT_BACKEND:-${DOCKER_MONGODB_URI:-mongodb://mongodb:27017/travel_recommender}}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+
+  worker:
+    build: ./backend
+    image: travel-recommender-backend:local
+    env_file: ./backend/.env
+    environment:
+      CELERY_BROKER_URL: amqp://travel:travel-dev@rabbitmq:5672//
+      MONGODB_URI: ${DOCKER_MONGODB_URI:-mongodb://mongodb:27017/travel_recommender}
+      CELERY_RESULT_BACKEND: ${DOCKER_CELERY_RESULT_BACKEND:-${DOCKER_MONGODB_URI:-mongodb://mongodb:27017/travel_recommender}}
+    # Keep the backend directory on sys.path for lazy imports inside prefork tasks.
+    command: ["python", "-m", "celery", "-A", "celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+
+volumes:
+  rabbitmq_data:
+  mongodb_data:

@@ -110,11 +110,7 @@ export default function RecommendationsList({ places, destination }) {
                   {place.details}
                 </p>
                 
-                <div className="mt-3">
-                  <span className="inline-block rounded bg-[#092235] px-2 py-1 text-[9px] text-[#4ea3d3] border border-[#163b58]">
-                    Weather not checked
-                  </span>
-                </div>
+              
               </div>
 
               {/* 3. Match Score (Mocked to match layout design) */}

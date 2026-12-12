@@ -83,22 +83,7 @@ export default function Sidebar({ onSubmit, loading, days, activeDay, onSelectDa
             />
           </label>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <Field label="Start Location">
-              <input
-                value={startLocation}
-                onChange={(e) => setStartLocation(e.target.value)}
-                className="input-field"
-              />
-            </Field>
-            <Field label="End Location">
-              <input
-                value={endLocation}
-                onChange={(e) => setEndLocation(e.target.value)}
-                className="input-field"
-              />
-            </Field>
-          </div>
+        
 
           <Field label="Travel Date">
             <input

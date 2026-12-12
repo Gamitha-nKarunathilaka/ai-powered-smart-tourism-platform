@@ -4,34 +4,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-
-# https://www.tavily.com/ 
-# Signup and login, On dashboard- > under api keys you will see the default key.
-# Use that or click on + to create new one. Then save it in .env file
-
 client = TavilyClient(
     api_key=os.getenv("TAVILY_API_KEY")
 )
 
-# test it
-#################################
-# response = client.search(
-    # query="Best hotels in Dubai"
-# )
-
-# print(response)
-
-####################################
-
-
-
 def tavily_search(query):
-    response = client.search(
-        query=query,
-        max_results=5
-    )
+    response = client.search(query= query, max_results=5)
 
-    results = []
+    formatted_results = []
 
     for i, r in enumerate(response["results"], 1):
         title   = r.get("title", "Unknown")
@@ -41,9 +21,6 @@ def tavily_search(query):
         if len(snippet) > 300:
             snippet = snippet[:300].rsplit(" ", 1)[0] + "..."
 
-        results.append(f"{i}. **{title}**\n   {url}\n   {snippet}")
+        formatted_results.append(f"{i}. **{title}**\n   {url}\n   {snippet}")
 
-    return "\n\n".join(results)
-    
-    
-    
+    return "\n\n".join(formatted_results)

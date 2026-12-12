@@ -5,22 +5,22 @@ import { getValidPlaces, getMapCenter } from '../utils/mapDatNormalize';
 
 export function useMapPlanner() {
   const location = useLocation();
-  
+
   // ExploreHero එකෙන් navigate හරහා එවපු සම්පූර්ණ trip object එක ලබා ගැනීම
   const tripData = location.state?.trip || location.state || {};
-  
+
   const [destinations, setDestinations] = useState([]);
   const [itinerary, setItinerary] = useState({ days: [], transportation: '' }); // 🌟 සම්පූර්ණ Itinerary object එක
   const [activeDay, setActiveDay] = useState(1); // 🌟 දවස් මාරු කිරීමට අවශ්‍ය Active Day State එක
   const [startLocation, setStartLocation] = useState("Colombo, Sri Lanka");
   const [activeMode, setActiveMode] = useState('Driving');
   const [selectedPlace, setSelectedPlace] = useState(null);
+  const [directionsResponse, setDirectionsResponse] = useState(null); // 🌟 shared between MapArea & TripSidebar
 
   // 1. ලැබෙන Trip දත්ත Hook එක තුළ සකසා ගැනීම
-// 1. ලැබෙන Trip දත්ත Hook එක තුළ සකසා ගැනීම
   useEffect(() => {
     if (tripData) {
-      // 🌟 මෙතැන destination වෙනුවට startLocation තියෙනවද බලන්න, 
+      // 🌟 මෙතැන destination වෙනුවට startLocation තියෙනවද බලන්න,
       // නැත්නම් ඩිෆෝල්ට් එකට "Colombo, Sri Lanka" තියන්න
       if (tripData.startLocation) {
         setStartLocation(tripData.startLocation);
@@ -72,7 +72,8 @@ export function useMapPlanner() {
       activeMode,
       mapCenter,
       selectedPlace,
-      trip: tripData
+      trip: tripData,
+      directionsResponse, // 👈 MapArea + TripSidebar දෙකටම share වෙන route data එක
     },
     actions: {
       setStartLocation,
@@ -80,7 +81,8 @@ export function useMapPlanner() {
       setActiveDay,  // 👈 දවස් මාරු කිරීමට අවශ්‍ය Action එක
       removeDestination,
       handleSelectPlace,
-      handleClosePopup
+      handleClosePopup,
+      setDirectionsResponse, // 👈 MapArea එකෙන් directions fetch වුනාම call කරන්න
     }
   };
 }

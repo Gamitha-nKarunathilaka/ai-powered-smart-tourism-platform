@@ -17,17 +17,23 @@ export default function MapPlannerPage() {
       <div className="flex flex-1 overflow-hidden">
 
         {/* 1. වම් පස Sidebar එක (Trip Details & Destinations) */}
-        <TripSidebar state={state} actions={actions} />
+        <TripSidebar
+          state={state}
+          actions={actions}
+          directionsResponse={state.directionsResponse}  // 🌟 route data shared here
+        />
 
         {/* 2. මැද සිතියම සහ මාර්ගය (Map Area & Route) */}
         <MapArea
           destinations={state.validPlaces}
           mapCenter={state.mapCenter}
           startLocation={state.startLocation}
+          directionsResponse={state.directionsResponse}          // 🌟 read route data
+          setDirectionsResponse={actions.setDirectionsResponse}  // 🌟 write route data after fetch
         />
 
         {/* 3. දකුණු පස Itinerary Timeline එක (Days Overview) */}
-       
+
       </div>
     </div>
   );

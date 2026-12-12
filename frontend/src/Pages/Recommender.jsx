@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+// Display places as soon as their stage finishes while the remaining plan continues.
+import { useState } from 'react'
 import { useTripPlanner } from '../hooks/useTripPlanner.js'
 import TopNav from '../components/recomender/TopNav.jsx'
 import Sidebar from '../components/recomender/Sidebar.jsx'
@@ -8,19 +9,20 @@ import RecommendationsList from '../components/recomender/RecommendationsList.js
 import AccommodationList from '../components/recomender/AccommodationList.jsx'
 import ItineraryPanel from '../components/recomender/ItineraryPanel.jsx'
 import ApprovalBar from '../components/recomender/ApprovalBar.jsx'
-import { EmptyState, LoadingState, BlockedState } from '../components/recomender/StatusScreens.jsx'
+import { EmptyState, LoadingState, BlockedState, PlanningProgress } from '../components/recomender/StatusScreens.jsx'
 
 export default function App() {
-  const { phase, trip, error, submitting, planTrip, decide } = useTripPlanner()
-  const [activeTab, setActiveTab] = useState('recommendations')
-  const [activeDay, setActiveDay] = useState(null)
-
-  useEffect(() => {
-    if (trip?.itinerary?.days?.length) {
-      setActiveDay(trip.itinerary.days[0].day)
-      setActiveTab('recommendations')
-    }
-  }, [trip?.threadId, trip?.status])
+  const { phase, trip, error, submitting, progress, planTrip, decide } = useTripPlanner()
+  const [selection, setSelection] = useState({ key: null, tab: 'recommendations', day: null })
+  const tripKey = `${trip?.threadId || 'demo'}:${trip?.status || ''}`
+  const activeTab = selection.key === tripKey ? selection.tab : 'recommendations'
+  const activeDay = (selection.key === tripKey ? selection.day : null) ?? trip?.itinerary?.days?.[0]?.day ?? null
+  const setActiveTab = (tab) => setSelection((current) => ({
+    key: tripKey, tab, day: current.key === tripKey ? current.day : null,
+  }))
+  const setActiveDay = (day) => setSelection((current) => ({
+    key: tripKey, day, tab: current.key === tripKey ? current.tab : 'recommendations',
+  }))
 
   const isReady = trip && trip.status !== 'blocked'
 
@@ -44,14 +46,15 @@ export default function App() {
         />
 
         <main className="flex-1 min-w-0 overflow-y-auto scrollbar-none">
-          {phase === 'loading' && <LoadingState />}
+          {phase === 'loading' && !isReady && <LoadingState progress={progress} />}
 
           {phase !== 'loading' && trip?.status === 'blocked' && <BlockedState reason={trip.reason} />}
 
           {phase !== 'loading' && !trip && <EmptyState />}
 
-          {phase !== 'loading' && isReady && (
+          {isReady && (
             <div className="px-6 py-6 max-w-5xl mx-auto">
+              {(phase === 'loading' || submitting) && <div className="mb-5"><PlanningProgress progress={progress} /></div>}
               <ExploreHero trip={trip} />
 
               <div className="mt-6">
@@ -76,7 +79,7 @@ export default function App() {
         </main>
       </div>
 
-      {isReady && trip.status === 'draft' && trip.waitingForApproval && (
+      {phase !== 'loading' && isReady && trip.status === 'draft' && trip.waitingForApproval && (
         <ApprovalBar onDecision={decide} submitting={submitting} />
       )}
 

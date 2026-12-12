@@ -1,5 +1,6 @@
-import { useState, useCallback , useEffect, useMemo} from 'react'
-import { createPlan, submitApproval } from '../api.js'
+// Poll background jobs and stop stale updates when a new trip starts or the page unmounts.
+import { useState, useCallback, useEffect, useRef } from 'react'
+import { createPlanInBackground, submitApprovalInBackground } from '../api.js'
 import { normalizeTripData } from '../utils/normalizeTripData.js'
 import demoTrip from '../data/demoTrip.js'
 
@@ -19,8 +20,9 @@ import demoTrip from '../data/demoTrip.js'
  *   trip        normalized trip data (see normalizeTripData), starts as demoTrip
  *   error       string | ''
  *   submitting  bool — true while an approval decision is in flight
- *   planTrip(query)              -> kicks off POST /api/plan
- *   decide(approved, feedback)   -> kicks off POST /api/approve
+ *   progress                     -> current planning stages
+ *   planTrip(query)              -> queues POST /api/plan/jobs
+ *   decide(approved, feedback)   -> queues POST /api/approve/jobs
  *   reset()                      -> back to the demo trip
  */
 export function useTripPlanner() {
@@ -28,17 +30,38 @@ export function useTripPlanner() {
   const [trip, setTrip] = useState(demoTrip)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [progress, setProgress] = useState(null)
+  const activeRequest = useRef(null)
+
+  useEffect(() => () => activeRequest.current?.abort(), [])
 
   const planTrip = useCallback(async (query) => {
+    activeRequest.current?.abort()
+    const controller = new AbortController()
+    activeRequest.current = controller
     setPhase('loading')
+    setTrip(null)
     setError('')
+    setSubmitting(false)
+    setProgress({ message: 'Your trip is queued', stages: [] })
     try {
-      //catch data from backend 
-      const payload = await createPlan(query)
-      //pass the data to normalizeTripData function to convert it into a usable format
+      const payload = await createPlanInBackground(query, 'demo_user', {
+        signal: controller.signal,
+        onProgress: (job) => {
+          if (controller.signal.aborted) return
+          if (job.progress?.message) setProgress(job.progress)
+          const partial = job.progress?.partial_payload
+          if (partial?.result?.map_results?.nearby_attractions?.length) {
+            setTrip(normalizeTripData(partial))
+          }
+        },
+      })
+      if (controller.signal.aborted) return
       setTrip(normalizeTripData(payload))
       setPhase('ready')
     } catch (err) {
+      if (controller.signal.aborted) return
+      setTrip(null)
       setError(err.message || 'Something went wrong reaching the planner.')
       setPhase('search')
     }
@@ -46,27 +69,40 @@ export function useTripPlanner() {
 
   const decide = useCallback(
     async (approved, feedback) => {
-      if (!trip?.threadId || trip.isDemo) return
+      if (!trip?.threadId || trip.isDemo || !trip.waitingForApproval || submitting) return
+      activeRequest.current?.abort()
+      const controller = new AbortController()
+      activeRequest.current = controller
       setSubmitting(true)
       setError('')
+      setProgress({ message: 'Preparing your final plan…', stages: [] })
       try {
-        const payload = await submitApproval(trip.threadId, approved, feedback)
-        // /api/approve doesn't echo thread_id back — carry it forward.
+        const payload = await submitApprovalInBackground(trip.threadId, approved, feedback, {
+          signal: controller.signal,
+          onProgress: (job) => {
+            if (!controller.signal.aborted && job.progress?.message) setProgress(job.progress)
+          },
+        })
+        if (controller.signal.aborted) return
         setTrip(normalizeTripData({ ...payload, thread_id: trip.threadId }))
       } catch (err) {
+        if (controller.signal.aborted) return
         setError(err.message || 'Could not submit your decision. Try again.')
       } finally {
-        setSubmitting(false)
+        if (!controller.signal.aborted) setSubmitting(false)
       }
     },
-    [trip?.threadId, trip?.isDemo]
+    [trip, submitting]
   )
 
   const reset = useCallback(() => {
+    activeRequest.current?.abort()
+    setProgress(null)
+    setSubmitting(false)
     setTrip(demoTrip)
     setError('')
     setPhase('search')
   }, [])
 
-  return { phase, trip, error, submitting, planTrip, decide, reset }
+  return { phase, trip, error, submitting, progress, planTrip, decide, reset }
 }

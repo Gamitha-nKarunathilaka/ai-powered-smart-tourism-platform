@@ -10,17 +10,17 @@ import Footer from "./components/footer/Footer";
 import SmartRecommender from "./pages/Recommender";
 import BlogPage from "./pages/BlogPage";
 import ArticlePage from "./pages/ArticlePage";
-import MultiAIAgeny from "./pages/MultiAIAgeny";
 import MapPage from "./pages/MapsPage";
 import ArticleFormPage from "./pages/admin/ArticleFormPage";
 import ManageArticlesPage from "./pages/admin/ManageArticlesPage";
+import ScrollToTop from "./ScrollTop";
 
 function App() {
   return (
-    
     <Router>
+      <ScrollToTop />
+      
       <main className="bg-background min-h-screen flex flex-col">
-        
         <Navbar />
 
         <div className="flex-grow">
@@ -39,7 +39,7 @@ function App() {
 
             <Route path="/plan-trip" element={<SmartRecommender />} />
             <Route path="/map" element={<MapPage/>} />
-            <Route path="/blog"element={<BlogPage />} />
+            <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:slug" element={<ArticlePage />} />
             
             <Route
@@ -56,8 +56,6 @@ function App() {
               path="/admin/articles/:slug/edit"
               element={<ArticleFormPage />}
             />
-            
-
           </Routes>
         </div>
 
