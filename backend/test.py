@@ -1,8 +1,13 @@
-from tools.tavily_tool import tavily_search
-from tools.flight_tool import search_flights
+from backend import run_travel_agent
 
 # res = tavily_search("Best places to visit in Sri Lanka")
 # print(res)
 
-res = search_flights("Plan trip 7 days Nepal from Sri Lanka")
-print(res)
+# res = search_flights("Flights from Sri Lanka to Dubai")
+# print(res)
+
+user_input = input("Enter your travel request: ")
+
+res = run_travel_agent(user_input)
+
+print(res["answer"])

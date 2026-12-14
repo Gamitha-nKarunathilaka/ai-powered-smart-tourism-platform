@@ -165,3 +165,13 @@ img {
     box-shadow: 0 0 0 1px rgba(45, 212, 232, 0.25), 0 8px 24px -8px rgba(45, 212, 232, 0.25);
   }
 }
+.plan-output {font-size: .94rem; color:#dbeafe; line-height:1.8; overflow-wrap:anywhere; overflow-x:auto; padding:1.2rem 0 4rem}
+.plan-output :is(h1,h2,h3,h4) {color:white; font-size:1.2rem; font-weight:700; margin:1.3rem 0 .65rem}
+.plan-output p,.plan-output hr {margin:.8rem 0}
+.plan-output a {color:#67e8f9;text-decoration:underline}
+.plan-output ul {list-style:disc;padding-left:1.4rem}
+.plan-output ol {list-style:decimal;padding-left:1.4rem}
+.plan-output pre {white-space:pre-wrap}
+.plan-output table {display:block;overflow-x:auto}
+.plan-output td,.plan-output th {border:1px solid #334155;padding:.6rem;min-width:7rem;text-align:left}
+.plan-output th {background:#1e293b;color:#67e8f9}

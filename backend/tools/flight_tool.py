@@ -1,24 +1,15 @@
-import os
 import re
-import certifi
 import airportsdata
 import pycountry
-from dotenv import load_dotenv
 import requests
 
-load_dotenv()
+from config import (
+    AVIATIONSTACK_API_KEY as API_KEY,
+    AVIATIONSTACK_BASE_URL as BASE_URL,
+    DEFAULT_ORIGIN
+)
 
-os.environ["SSL_CERT_FILE"] = certifi.where()
-os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
-
-API_KEY = os.getenv("AVIATIONSTACK_API_KEY")
-
-DEFAULT_ORIGIN = os.getenv("DEFAULT_ORIGIN", "SRI LANKA")
-
-
-BASE_URL = "https://api.aviationstack.com/v1/flights"
-
-
+# Load airport information indexed by three-letter IATA codes (e.g., CMB, KTM, DXB).
 AIRPORTS = airportsdata.load("IATA")
 
 # Map country names and aliases to two-letter country codes (e.g., "sri lanka" → "LK")
@@ -268,7 +259,7 @@ def resolve_location_to_iata(location: str):
         if location_clean in name:
             score += 50
 
-        if "international" in name:
+        if score > 0 and "international" in name:
             score += 10
 
         if score > 0:
@@ -281,6 +272,11 @@ def resolve_location_to_iata(location: str):
     return None
 
 
+
+
+DEFAULT_ORIGIN_IATA = resolve_location_to_iata(DEFAULT_ORIGIN)
+if not DEFAULT_ORIGIN_IATA:
+    raise ValueError("DEFAULT_ORIGIN could not be resolved to an airport")
 
 
 def find_location_mentions(query: str):
@@ -390,6 +386,10 @@ def parse_route(query: str):
     if match:
         origin_text = match.group(1)
         dep_iata = resolve_location_to_iata(origin_text)
+        # "Plan trip 7 days Nepal from Sri Lanka" has no "to".
+        destinations = find_location_mentions(q[:match.start()])
+        if len(destinations) == 1:
+            return dep_iata, resolve_location_to_iata(destinations[0])
         return dep_iata, None
 
     # Pattern: flights to X
@@ -398,6 +398,8 @@ def parse_route(query: str):
     if match:
         dest_text = match.group(1)
         arr_iata = resolve_location_to_iata(dest_text)
+        if re.search(r"\b(?:trip|travel|plan)\b", q_lower):
+            return DEFAULT_ORIGIN_IATA, arr_iata
         return None, arr_iata
 
     # Fallback: find country/city mentions
@@ -485,9 +487,11 @@ def search_flights(query: str, limit: int = 10):
 
     try:
         response = requests.get(BASE_URL, params=params, timeout=30)
+    except requests.exceptions.RequestException:
+        return "Flight API request failed."
+
+    try:
         data = response.json()
-    except requests.exceptions.RequestException as e:
-        return f"Flight API request failed: {e}"
     except ValueError:
         return "Flight API returned invalid JSON."
 
@@ -497,7 +501,7 @@ def search_flights(query: str, limit: int = 10):
             "Flight API error:\n"
             f"Code: {error.get('code', 'Unknown')}\n"
             f"Message: {error.get('message', 'Unknown error')}"
-        )
+        ).replace(API_KEY, "[redacted]")
 
     flight_data = data.get("data", [])
 

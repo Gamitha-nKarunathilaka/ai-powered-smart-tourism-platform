@@ -1,13 +1,15 @@
+const images = import.meta.glob('../../assets/*.png', { eager: true, import: 'default' })
+const fallback = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320"><circle cx="160" cy="160" r="118" fill="#0c263d" stroke="#22d3ee"/><path d="M160 27v266M27 160h266" stroke="#22d3ee"/><path d="M222 68L180 179L98 252L140 141Z" fill="#22d3ee"/><path d="M222 68L180 179L140 141Z" fill="white"/></svg>')
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
-import beachImg from '../../assets/beach-sunset.png';
-import trainImg from '../../assets/nine-arches.png';
-import leopardImg from '../../assets/leopard.png';
-import bgImage from '../../assets/map.png';
+const beachImg = images['../../assets/beach-sunset.png'] || fallback
+const trainImg = images['../../assets/nine-arches.png'] || fallback
+const leopardImg = images['../../assets/leopard.png'] || fallback
+const bgImage = images['../../assets/map.png'] || fallback
 
-import DayNightHeroBackground from './DayNightHeroBackground';
+import DayNightHeroBackground from './DayNightHeroBackground.jsx';
 
 const HeroSection = () => {
   return (

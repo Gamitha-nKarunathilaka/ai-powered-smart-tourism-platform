@@ -1,7 +1,7 @@
 // src/hooks/useMapPlanner.js
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getValidPlaces, getMapCenter } from '../utils/mapDatNormalize';
+import { getValidPlaces, getMapCenter } from '../utils/mapDatNormalize.js';
 
 export function useMapPlanner() {
   const location = useLocation();

@@ -23,7 +23,7 @@ function buildQuery(fields) {
     parts.push(`Starting from ${fields.startLocation || 'anywhere'} to ${fields.endLocation || 'anywhere'}.`)
   }
   if (fields.date) parts.push(`Traveling on ${fields.date}.`)
-  if (fields.days) parts.push(`${fields.days} days trip.`)
+  if (fields.days && !/\d+[- ]*days?\b/i.test(fields.query)) parts.push(`${fields.days} days trip.`)
   if (fields.travelers) parts.push(`${fields.travelers} traveler(s).`)
   if (fields.transport) parts.push(`Prefer traveling by ${fields.transport.toLowerCase()}.`)
   if (fields.interests.length) {
@@ -32,6 +32,7 @@ function buildQuery(fields) {
     )
   }
   if (fields.style) parts.push(`Traveling ${fields.style.toLowerCase()}.`)
+  if (fields.weatherOpt) parts.push("Include seasonal weather advice where relevant.")
   return parts.filter(Boolean).join(' ')
 }
 
@@ -40,8 +41,8 @@ export default function Sidebar({ onSubmit, loading, days, activeDay, onSelectDa
   const [startLocation, setStartLocation] = useState('')
   const [endLocation, setEndLocation] = useState('')
   const [date, setDate] = useState('')
-  const [tripDays, setTripDays] = useState(3)
-  const [travelers, setTravelers] = useState(2)
+  const [tripDays, setTripDays] = useState('')
+  const [travelers, setTravelers] = useState(1)
   const [transport, setTransport] = useState('Car')
   const [weatherOpt, setWeatherOpt] = useState(true)
   const [interests, setInterests] = useState([])
@@ -53,12 +54,12 @@ export default function Sidebar({ onSubmit, loading, days, activeDay, onSelectDa
   const submit = () => {
     if (!query.trim() || loading) return
     onSubmit(
-      buildQuery({ query, startLocation, endLocation, date, days: tripDays, travelers, transport, interests, style })
+      buildQuery({ query, startLocation, endLocation, date, days: tripDays, travelers, transport, interests, style, weatherOpt })
     )
   }
 
   return (
-    <aside className="w-[300px] shrink-0 bg-slate-900 border-r border-white/[0.06] overflow-y-auto scrollbar-none">
+    <aside className="w-full md:w-[300px] shrink-0 bg-slate-900 border-r border-white/[0.06] overflow-y-auto scrollbar-none">
       {/* Brand strip */}
       <div className="flex items-center mt-3 gap-2 px-5 py-4 border-b border-white/[0.06]">
         <Sparkles className="h-4 w-4 text-cyan-400" strokeWidth={1.75} />
@@ -99,7 +100,7 @@ export default function Sidebar({ onSubmit, loading, days, activeDay, onSelectDa
               <input
                 type="number"
                 min={1}
-                value={tripDays}
+                placeholder="Optional" value={tripDays}
                 onChange={(e) => setTripDays(e.target.value)}
                 className="input-field"
               />
@@ -132,7 +133,7 @@ export default function Sidebar({ onSubmit, loading, days, activeDay, onSelectDa
 
           {/* Weather optimization toggle */}
           <label className="flex items-center justify-between rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2.5 text-xs text-white/70 cursor-pointer">
-            <span>Use weather optimization</span>
+            <span>Include weather advice</span>
             <span className="relative inline-flex items-center">
               <input
                 type="checkbox"

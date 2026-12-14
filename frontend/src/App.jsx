@@ -1,19 +1,19 @@
 import React from "react";
 import './index.css';
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Navbar from "./components/navbar/Navbar";
-import HeroSection from "./components/hero/HeroSection";
-import ExperiencesGrid from "./components/experiences/ExperiencesGrid";
-import Testimonials from "./components/reviews/Testimonials";
-import Newsletter from "./components/footer/Newsletter";
-import Footer from "./components/footer/Footer";
-import SmartRecommender from "./pages/Recommender";
-import BlogPage from "./pages/BlogPage";
-import ArticlePage from "./pages/ArticlePage";
-import MapPage from "./pages/MapsPage";
-import ArticleFormPage from "./pages/admin/ArticleFormPage";
-import ManageArticlesPage from "./pages/admin/ManageArticlesPage";
-import ScrollToTop from "./ScrollTop";
+import Navbar from "./components/Navbar/Navbar.jsx";
+import HeroSection from "./components/Hero/HeroSection.jsx";
+import ExperiencesGrid from "./components/Experiences/ExperiencesGrid.jsx";
+import Testimonials from "./components/Reviews/Testimonials.jsx";
+import Newsletter from "./components/Footer/Newsletter.jsx";
+import Footer from "./components/Footer/Footer.jsx";
+import SmartRecommender from "./Pages/Recommender.jsx";
+import BlogPage from "./Pages/BlogPage.jsx";
+import ArticlePage from "./Pages/ArticlePage.jsx";
+import MapPage from "./Pages/MapsPage.jsx";
+import ArticleFormPage from "./Pages/admin/ArticleFormPage.jsx";
+import ManageArticlesPage from "./Pages/admin/ManageArticlesPage.jsx";
+import ScrollToTop from "./ScrollTop.jsx";
 
 function App() {
   return (

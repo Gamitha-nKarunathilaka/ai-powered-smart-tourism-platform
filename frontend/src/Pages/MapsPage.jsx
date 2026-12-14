@@ -1,8 +1,8 @@
 import React from 'react';
-import Header from '../components/map/Header';
-import TripSidebar from '../components/map/TripSidebar';
-import MapArea from '../components/map/MapArea';
-import { useMapPlanner } from '../hooks/useMapPlanner';
+import Header from '../components/map/Header.jsx';
+import TripSidebar from '../components/map/TripSidebar.jsx';
+import MapArea from '../components/map/MapArea.jsx';
+import { useMapPlanner } from '../hooks/useMapPlanner.js';
 
 export default function MapPlannerPage() {
   // අපි හැදූ Custom Hook එකෙන් සියලුම States සහ Actions ලබා ගැනීම

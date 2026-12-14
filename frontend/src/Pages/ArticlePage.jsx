@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
-import ArticleHero from "../components/blog/ArticleHero";
-import ArticleSection from "../components/blog/ArticleSection";
-import ShareButtons from "../components/blog/ShareButtons";
-import ArticleLoader from "../components/blog/ArticleLoader";
+import ArticleHero from "../components/Blog/ArticleHero.jsx";
+import ArticleSection from "../components/Blog/ArticleSection.jsx";
+import ShareButtons from "../components/Blog/ShareButtons.jsx";
+import ArticleLoader from "../components/Blog/ArticleLoader.jsx";
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -96,7 +96,7 @@ export default function ArticlePage() {
         setError("");
 
         const response = await fetch(
-          `http://127.0.0.1:8000/api/articles/${encodeURIComponent(slug)}`,
+          `/api/articles/${encodeURIComponent(slug)}`,
           {
             signal: controller.signal,
           }

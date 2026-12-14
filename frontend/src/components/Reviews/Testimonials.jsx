@@ -22,7 +22,7 @@ const Testimonials = () => {
   const [newText, setNewText] = useState('');
 
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/reviews') 
+    fetch('/api/reviews') 
       .then((res) => res.json())
       .then((data) => {
         setReviews(data);
@@ -46,7 +46,7 @@ const Testimonials = () => {
     };
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/reviews', {
+      const response = await fetch('/api/reviews', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

@@ -1,5 +1,5 @@
 // Queue helpers add stage updates while retaining the original synchronous helpers.
-const BASE = import.meta.env?.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api'
+const BASE = import.meta.env?.VITE_API_BASE_URL || '/api'
 
 async function postJSON(path, body) {
   const res = await fetch(`${BASE}${path}`, {
@@ -107,4 +107,18 @@ export async function submitApprovalInBackground(threadId, approved, feedback = 
   })
   options.onProgress?.(job)
   return waitForJob(job.job_id, options)
+}
+
+export async function sendTravelMessage(message, threadId, signal) {
+  const res = await fetch(BASE.replace(/\/$/, '') + '/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, thread_id: threadId }),
+    signal,
+  })
+  const result = await res.json().catch(() => null)
+  if (res.status === 422) throw new Error('Check your request length or start a new chat.')
+  if (!res.ok || !result?.answer || !result.thread_id)
+    throw new Error(result?.detail || 'Cannot reach TravelAgent. Check FastAPI on port 8000.')
+  return result
 }
